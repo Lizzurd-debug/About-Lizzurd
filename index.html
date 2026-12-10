@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+    
+    <fonts>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+</fonts>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hi!</title>
+</head>
+<body style="background-color: rgb(163, 95, 194);">
+    <h1>Hi!</h1>
+    <p>This is a simple HTML page.</p>
+    <img src="https://i.yourimageshare.com/sRr0ApFc7O.png" alt="Hello World" width="200" height="200" style="position: absolute; bottom: 50px; right: 50px;">
+    
+</body>
+<body style="background-color: rgb(163, 95, 194);"></body>
+<base>
+<block>
+<h2>Welcome to My Page</h2>
+<h3 style="color: rgb(118, 0, 173);">About Me</h3>
+<p style="font-size: 16px;">I love making games!</p>
+<p style="font-size: 16px;">i love Jumping on the Trapoline.</p>
+<p style="font-size: 16px;">i make stories like Dumb Guy, Humbla Jumbla and the Wicked Roblee, and Stink Bug. Heres an image of one! </p>
+<img src="https://i.yourimageshare.com/jR4w8Ejsmx.png" alt="Story Image" style="width: 100px; height: auto;">
+<p style="font-size: 16px;">I also make Blooks for my Blooket game.</p>
+<img src="https://i.yourimageshare.com/GhyG30fv19.gif" alt="Blooket GIF" style="width: 100px; height: auto;">
+<p style="font-size: 16px;">I also make games! see that one down there? check it out!</p>
+    <h1>Game Time!</h1>
+    
+    <button id="start-btn" onclick="startGame()" style="padding: 12px 24px; font-size: 18px; font-weight: bold; background-color: #ff9800; color: #111; border: 4px solid #fff; cursor: pointer; font-family: monospace; box-shadow: 4px 4px 0px #000;">
+        ▶ PLAY QUEST GAME
+    </button>
+
+    <div id="game-wrapper" style="display: none; margin-top: 20px; margin-bottom: 100px;">
+        <p id="level-display" style="font-family: monospace; font-size: 20px; font-weight: bold; color: #fff; text-shadow: 2px 2px #000; margin-bottom: 8px;">Level: 1 / 5</p>
+        <canvas id="gameCanvas" width="640" height="360" style="border: 6px solid #2b1d38; background-color: #1e152a; image-rendering: pixelated; box-shadow: 8px 8px 0px rgba(0,0,0,0.5);"></canvas>
+        <p style="font-family: monospace; color: #fff; font-size: 14px;">Controls: <b>Arrow Keys</b> or <b>W A D</b> to move & jump. Reach the <b>Yellow Goal</b>!</p>
+    </div>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const levelText = document.getElementById("level-display");
+        
+        let gameRunning = false;
+        let currentLevel = 0;
+        const keys = {};
+
+        window.addEventListener("keydown", function(e) {
+            if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].indexOf(e.code) > -1) {
+                e.preventDefault();
+            }
+            keys[e.code] = true;
+        });
+        window.addEventListener("keyup", function(e) { keys[e.code] = false; });
+
+        const player = {
+            x: 40, y: 200, w: 20, h: 32,
+            vx: 0, vy: 0, speed: 4, jumpPower: -10.5, grounded: false
+        };
+
+
+        const levels = [
+            // Level 1
+            {
+                spawn: {x: 40, y: 260},
+                goal: {x: 580, y: 260, w: 24, h: 40},
+                platforms: [
+                    {x: 0, y: 300, w: 640, h: 60},
+                    {x: 220, y: 240, w: 120, h: 20}
+                ],
+                spikes: [
+                    {x: 265, y: 224, w: 24, h: 16}
+                ]
+            },
+            // Level 2
+            {
+                spawn: {x: 30, y: 260},
+                goal: {x: 570, y: 120, w: 24, h: 40},
+                platforms: [
+                    {x: 0, y: 300, w: 180, h: 60},
+                    {x: 230, y: 250, w: 120, h: 20},
+                    {x: 400, y: 200, w: 100, h: 20},
+                    {x: 530, y: 160, w: 110, h: 20}
+                ],
+                spikes: [
+                    {x: 280, y: 234, w: 24, h: 16}
+                ]
+            },
+            // Level 3
+            {
+                spawn: {x: 30, y: 260},
+                goal: {x: 580, y: 260, w: 24, h: 40},
+                platforms: [
+                    {x: 0, y: 300, w: 640, h: 60},
+                    {x: 160, y: 230, w: 90, h: 20},
+                    {x: 340, y: 190, w: 90, h: 20}
+                ],
+                spikes: [
+                    {x: 190, y: 284, w: 48, h: 16},
+                    {x: 360, y: 284, w: 48, h: 16},
+                    {x: 370, y: 174, w: 24, h: 16}
+                ]
+            },
+            // Level 4
+            {
+                spawn: {x: 30, y: 80},
+                goal: {x: 580, y: 260, w: 24, h: 40},
+                platforms: [
+                    {x: 0, y: 120, w: 120, h: 20},
+                    {x: 180, y: 180, w: 100, h: 20},
+                    {x: 340, y: 240, w: 100, h: 20},
+                    {x: 480, y: 300, w: 160, h: 60}
+                ],
+                spikes: [
+                    {x: 215, y: 164, w: 24, h: 16},
+                    {x: 375, y: 224, w: 24, h: 16}
+                ]
+            },
+            // Level 5 (Final Quest!)
+            {
+                spawn: {x: 30, y: 260},
+                goal: {x: 580, y: 80, w: 24, h: 40},
+                platforms: [
+                    {x: 0, y: 300, w: 120, h: 60},
+                    {x: 170, y: 260, w: 80, h: 20},
+                    {x: 300, y: 210, w: 80, h: 20},
+                    {x: 170, y: 160, w: 80, h: 20},
+                    {x: 320, y: 120, w: 320, h: 20}
+                ],
+                spikes: [
+                    {x: 380, y: 104, w: 24, h: 16},
+                    {x: 480, y: 104, w: 24, h: 16}
+                ]
+            }
+        ];
+
+        function startGame() {
+            document.getElementById("start-btn").style.display = "none";
+            document.getElementById("game-wrapper").style.display = "block";
+            currentLevel = 0;
+            loadLevel(0);
+            if (!gameRunning) {
+                gameRunning = true;
+                gameLoop();
+            }
+        }
+
+        function loadLevel(index) {
+            if (index >= levels.length) {
+                levelText.innerText = "YOU BEAT ALL 5 LEVELS! QUEST COMPLETE!";
+                currentLevel = 0;
+                index = 0;
+            } else {
+                levelText.innerText = "Level: " + (index + 1) + " / 5";
+            }
+            player.x = levels[index].spawn.x;
+            player.y = levels[index].spawn.y;
+            player.vx = 0;
+            player.vy = 0;
+        }
+
+        function update() {
+            // Movement
+            if (keys["ArrowLeft"] || keys["KeyA"]) player.vx = -player.speed;
+            else if (keys["ArrowRight"] || keys["KeyD"]) player.vx = player.speed;
+            else player.vx = 0;
+
+            if ((keys["ArrowUp"] || keys["KeyW"] || keys["Space"]) && player.grounded) {
+                player.vy = player.jumpPower;
+                player.grounded = false;
+            }
+
+            // Gravity
+            player.vy += 0.5;
+            player.x += player.vx;
+            player.y += player.vy;
+            player.grounded = false;
+
+            // Keep inside box walls
+            if (player.x < 0) player.x = 0;
+            if (player.x + player.w > canvas.width) player.x = canvas.width - player.w;
+            if (player.y > canvas.height) loadLevel(currentLevel); // Fell in pit
+
+            const lvl = levels[currentLevel];
+
+            // Platform Collisions
+            for (let p of lvl.platforms) {
+                if (player.x < p.x + p.w && player.x + player.w > p.x &&
+                    player.y < p.y + p.h && player.y + player.h > p.y) {
+                    if (player.vy > 0 && player.y + player.h - player.vy <= p.y) {
+                        player.y = p.y - player.h;
+                        player.vy = 0;
+                        player.grounded = true;
+                    }
+                }
+            }
+
+            // Spike Collisions (Reset Level)
+            for (let s of lvl.spikes) {
+                if (player.x < s.x + s.w - 4 && player.x + player.w > s.x + 4 &&
+                    player.y < s.y + s.h && player.y + player.h > s.y + 4) {
+                    loadLevel(currentLevel);
+                }
+            }
+
+            // Goal Collision (Next Level)
+            const g = lvl.goal;
+            if (player.x < g.x + g.w && player.x + player.w > g.x &&
+                player.y < g.y + g.h && player.y + player.h > g.y) {
+                currentLevel++;
+                loadLevel(currentLevel);
+            }
+        }
+
+        function draw() {
+            // 1. Deep Twilight Background + Retro Parallax Pillars for Depth
+            ctx.fillStyle = "#1e152a";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = "#291d3a";
+            ctx.fillRect(60, 40, 40, 320);
+            ctx.fillRect(260, 20, 60, 340);
+            ctx.fillRect(500, 50, 50, 310);
+
+            const lvl = levels[currentLevel];
+
+            // 2. Draw Platforms with 3D Pixel Highlight & Shadow Depth
+            for (let p of lvl.platforms) {
+                ctx.fillStyle = "#4a3563"; // Main block
+                ctx.fillRect(p.x, p.y, p.w, p.h);
+                ctx.fillStyle = "#7c5ba3"; // Top grass/highlight edge
+                ctx.fillRect(p.x, p.y, p.w, 4);
+                ctx.fillStyle = "#2c1e3d"; // Bottom shadow edge
+                ctx.fillRect(p.x, p.y + p.h - 4, p.w, 4);
+            }
+
+            // 3. Draw Pixelated Spikes
+            for (let s of lvl.spikes) {
+                ctx.fillStyle = "#ff2a54";
+                ctx.beginPath();
+                ctx.moveTo(s.x, s.y + s.h);
+                ctx.lineTo(s.x + s.w / 2, s.y);
+                ctx.lineTo(s.x + s.w, s.y + s.h);
+                ctx.fill();
+            }
+
+            // 4. Draw Quest Goal Portal
+            const g = lvl.goal;
+            ctx.fillStyle = "#ffd700";
+            ctx.fillRect(g.x, g.y, g.w, g.h);
+            ctx.fillStyle = "#fff59d";
+            ctx.fillRect(g.x + 4, g.y + 4, g.w - 8, g.h - 8);
+
+            // 5. Draw Rectangle Character with Shading & Pixel Eyes
+            ctx.fillStyle = "#00e5ff"; // Main body
+            ctx.fillRect(player.x, player.y, player.w, player.h);
+            ctx.fillStyle = "#0097a7"; // Right-side depth shadow
+            ctx.fillRect(player.x + player.w - 4, player.y, 4, player.h);
+            ctx.fillStyle = "#111"; // Eyes
+            ctx.fillRect(player.x + 12, player.y + 6, 4, 4);
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+    </script>
+</body>
+</block>
+<p style="font-size: 16px;">Thanks for checking out my game! I have more to talk about to be honest.</p>
+<block>
+    <h2>More About Me</h2>
+    <p style="font-size: 16px;">I'm a passionate game developer who loves creating interactive experiences. When I'm not coding, you can find me reading a book or doing work.</p>
+    <p style="font-size: 16px;">My Siblings are Kirah, Kailei, Earl, Ziyear, Ziyanna, Moona, Ejypt, and Zarah!</p>
+    <img src="https://i.yourimageshare.com/Se1Cy0QjFV-dHDWhzIiBpD.webp" alt="Baby Kailei" style="width: 150px; height: auto;">
+    <p style="font-size: 16px;">This is my when Kailei was a baby. :D</p>
+    <h2>Moving</h2>
+        <p style="font-size: 16px;">I moved to a new house. Not so happy about it though because i thought we were staying.</p>
+    <p style="font-size: 16px;">I have to share my room now which is not very cool.</p>
+    <h2>playing with my siblings/cousins</h2>
+    <p style="font-size: 16px;">I love playing with them! They are fun to play with especially Kailei. she makes any game fun honestly.</p>
+    <p style="font-size: 16px;">My cousins are fun to play with too. Jahmir is one of them. he likes Geometry Dash after i introduced it to him and he actually got increasingly better! Woohoo! </p>
+    <h2>Making this page</h2>
+    <p style="font-size: 16px;">This is almost 300 lines of code! sheesh! I made this like 2 days ago i think at 12/8/2026.</p>
+    <p style="font-size: 16px;">Actually i just hit it.</p>
+    <h2>Creating Content</h2>
+    <p style="font-size: 16px;">My one dream is to have a youtube channel yet i dont have one yet. FOR 4 YEARS i asked for one and no one let me get one and they KNOW i make good animations.</p>
+    <p style="font-size: 16px;">I enjoy coding but i want to make animations and i dont wanna be a guy who just codes games and doesnt make animations. thats my dream that didnt EVER come true.</p>
+    <p style="font-size: 16px;">Yea i know its crazy ive been begging for years go on laugh buddy.</p>
+    <p style="font-size: 16px;">I'm WAITING :]</p>
+    <img src="https://i.yourimageshare.com/1UuLo4ShMH.png" alt="WAITING.." style="width: 200px; height: auto;">
+    <p style="font-size: 16px;">I would add a top bar but i already added all of this soooo i dont think that would work.</p>
+    <h2 style="color: #fa69ff; font-size: 46px;">Singing</h2>
+    <p style="font-size: 16px;">Singing is my specialty. The only AWESOME thing i can do is sing. Right know im practicing The jackson 5 song ABC 123.</p>
+    <p style="font-size: 16px;">I finished verse 2 of the song and im gonna practice when i go and take out the trash.</p>
+    <p style="font-size: 16px;">I cant sing i want it that way but i know one part. As if im gonna sing it haha!</p>
+
+<style>
+        body {
+            background-color: rgb(163, 95, 194);
+            font-family: 'Roboto', sans-serif;
+            color: #720074;
+            margin: 0;
+            padding: 20px;
+        }
+        h2 {
+            color: #6a0076;
+        }
+        p {
+            font-size: 16px;
+            line-height: 1.5;
+        }
+  h2 {
+    background-color: #310035;
+    color: rgb(167, 58, 167);
+    padding: 12px 16px;
+    border-radius: 18px;
+  }
+</style>
+</block>
